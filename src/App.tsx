@@ -3,13 +3,14 @@ import { Building2, Settings2 } from 'lucide-react';
 import { AssumptionDrawer } from './components/AssumptionDrawer';
 import { CommandStudio } from './components/CommandStudio';
 import { Dashboard } from './components/Dashboard';
+import { ErrorBoundary, StatutoryPanel } from './components/Checks';
 import { ExportBar } from './components/ExportBar';
 import { CcyCtx, RATES, Seg } from './components/ui';
 import { compareAll, run } from './model/engine';
 import { defaultInputs } from './model/library';
 import type { Inputs } from './model/types';
 
-export default function App(): JSX.Element {
+function Studio(): JSX.Element {
   const [inputs, setInputs] = useState<Inputs>(() => defaultInputs());
   const [open, setOpen] = useState(false);
   const [ccy, setCcy] = useState('USD');
@@ -42,15 +43,15 @@ export default function App(): JSX.Element {
           <div className="card flex flex-wrap items-center gap-x-5 gap-y-2 p-3">
             <div className="flex items-center gap-2 text-xs font-semibold text-slate-500">Destination
               <Seg options={[{ id: 1, label: 'India' }, { id: 2, label: 'UAE' }]} value={inputs.dest} onChange={(v) => upd((c) => { c.dest = v as number; })} small /></div>
-            <label className="flex items-center gap-2 text-xs font-semibold text-slate-500">City or zone
+            <label className="flex min-w-0 max-w-full items-center gap-2 text-xs font-semibold text-slate-500">City or zone
               <select className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm font-normal text-slate-800" value={inputs.picks[inputs.dest - 1].c1} onChange={(e) => upd((c) => { c.picks[c.dest - 1].c1 = Number(e.target.value); })}>
                 {cities.map((c, i) => <option key={i} value={i + 1}>{c.name}</option>)}
               </select></label>
-            <label className="flex items-center gap-2 text-xs font-semibold text-slate-500">Operating model
+            <label className="flex min-w-0 max-w-full items-center gap-2 text-xs font-semibold text-slate-500">Operating model
               <select className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm font-normal text-slate-800" value={inputs.model} onChange={(e) => upd((c) => { c.model = Number(e.target.value); })}>
                 {inputs.models.map((m, i) => <option key={i} value={i + 1}>{m.name}</option>)}
               </select></label>
-            <label className="flex items-center gap-2 text-xs font-semibold text-slate-500">Work sits today in
+            <label className="flex min-w-0 max-w-full items-center gap-2 text-xs font-semibold text-slate-500">Work sits today in
               <select className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm font-normal text-slate-800" value={inputs.origin} onChange={(e) => upd((c) => { c.origin = Number(e.target.value); })}>
                 {inputs.origins.map((o, i) => <option key={i} value={i + 1}>{o.name}</option>)}
               </select></label>
@@ -68,11 +69,20 @@ export default function App(): JSX.Element {
           </div>
         </main>
 
-        <footer className="mx-auto max-w-7xl px-4 pb-8 text-xs text-slate-400">
-          GCC FP&A Studio runs entirely in your browser. No data is sent anywhere. Figures are indicative planning estimates, not advice.
+        <footer className="mx-auto max-w-7xl space-y-2 px-4 pb-10 text-xs text-slate-500">
+          <details className="rounded-xl border border-slate-200 bg-white p-3">
+            <summary className="cursor-pointer text-sm font-semibold text-navy-900">What this model does not take into account: labour law, statutory costs and regulation</summary>
+            <div className="mt-3"><StatutoryPanel inputs={inputs} compact /></div>
+          </details>
+          <p className="text-slate-400">GCC FP&A Studio runs entirely in your browser. No data is sent anywhere. Figures are indicative planning estimates, not legal, tax or financial advice.</p>
         </footer>
         <AssumptionDrawer inputs={inputs} setInputs={setInputs} open={open} onClose={() => setOpen(false)} />
       </div>
     </CcyCtx.Provider>
   );
+}
+
+export default function App(): JSX.Element {
+  const [key, setKey] = useState(0);
+  return <ErrorBoundary key={key} onReset={() => setKey((k) => k + 1)}><Studio /></ErrorBoundary>;
 }

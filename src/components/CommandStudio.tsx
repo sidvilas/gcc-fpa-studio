@@ -2,9 +2,14 @@ import React, { useRef, useState } from 'react';
 import { Download, FileSpreadsheet, Sparkles, Upload } from 'lucide-react';
 import { SAMPLES } from '../model/samples';
 import { parsePrompt } from '../model/nlp';
-import { readWorkbook, templateBlob } from '../model/upload';
+import { templateBlob } from '../model/upload';
 import type { Inputs } from '../model/types';
 import { saveBlob } from '../utils/download';
+import { loadPdfLib, looksTabular, parseDelimited, readFiles, readPasted, type ReadResult } from '../ingest/readers';
+import { buildPlan } from '../ingest/analyse';
+import type { ImportPlan } from '../ingest/types';
+import type { Resolved } from '../ingest/resolve';
+import { ImportReview } from './ImportReview';
 
 const EXAMPLES = [
   'Move 400 finance, HR and IT operations FTE from the UK to Pune as a BOT',
@@ -18,42 +23,58 @@ export const CommandStudio: React.FC<{ inputs: Inputs; setInputs: (i: Inputs) =>
   const [over, setOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [review, setReview] = useState<{ plan: ImportPlan; name: string } | null>(null);
 
-  const onFile = async (f: File | undefined): Promise<void> => {
-    if (!f) return;
+  const startReview = (rr: ReadResult, names: string[]): void => {
+    const plan = buildPlan(rr.grids, names, rr.warnings, { origins: inputs.origins.map((o) => o.name), models: inputs.models.map((m) => m.name), scen: inputs.scenarios.map((s) => s.name) });
+    setReview({ plan, name: names[0] ?? 'Imported case' });
+  };
+  const onFiles = async (list: FileList | File[] | null | undefined): Promise<void> => {
+    const files = list ? Array.from(list) : [];
+    if (!files.length) return;
     setBusy(true);
+    setNotes([]);
     try {
-      const r = await readWorkbook(f, inputs);
-      setInputs(r.inputs);
-      setNotes(['Read ' + f.name, ...r.notes]);
-    } catch {
-      setNotes(['Could not read that file. Use an .xlsx, .xls or .csv, or download the template.']);
+      const rr = await readFiles(files, loadPdfLib);
+      if (!rr.grids.length) setNotes([...rr.warnings.map((w) => w.msg), 'Supported: Excel, CSV, PDF with tables, Word tables, pasted text. Or download the template.']);
+      else startReview(rr, files.map((f) => f.name));
+    } catch (e) {
+      setNotes([`Could not read that file (${String((e as Error)?.message ?? e).slice(0, 80)}). Try the template, or paste the table into the box.`]);
     } finally { setBusy(false); }
+  };
+  const applyReview = (r: Resolved): void => {
+    setInputs(r.inputs);
+    setNotes([`Imported ${review?.plan.fileNames.join(', ')}`, ...r.lines.slice(0, 6)]);
+    setReview(null);
   };
   const go = (text = prompt): void => {
     if (!text.trim()) return;
+    const lines = text.split(/\r?\n/).filter((l) => l.trim());
+    if (text.includes('\t') || (lines.length >= 3 && looksTabular(parseDelimited(text)))) { startReview(readPasted(text), ['pasted table']); return; }
     const r = parsePrompt(text, inputs);
     setInputs(r.inputs);
     setNotes(r.notes);
   };
 
   return (
+    <>
+    {review && <ImportReview plan={review.plan} base={inputs} fileName={review.name} onApply={applyReview} onCancel={() => setReview(null)} />}
     <div className="card overflow-hidden">
-      <div className="grid gap-0 lg:grid-cols-[1fr_1.4fr]">
+      <div className="grid min-w-0 grid-cols-1 gap-0 lg:grid-cols-[1fr_1.4fr]">
         <div
           onDragOver={(e) => { e.preventDefault(); setOver(true); }}
           onDragLeave={() => setOver(false)}
-          onDrop={(e) => { e.preventDefault(); setOver(false); void onFile(e.dataTransfer.files[0]); }}
-          className={`flex flex-col justify-between gap-3 border-b border-slate-200 p-4 lg:border-b-0 lg:border-r ${over ? 'bg-gold-400/10' : 'bg-white'}`}
+          onDrop={(e) => { e.preventDefault(); setOver(false); void onFiles(e.dataTransfer.files); }}
+          className={`flex min-w-0 flex-col justify-between gap-3 border-b border-slate-200 p-4 lg:border-b-0 lg:border-r ${over ? 'bg-gold-400/10' : 'bg-white'}`}
         >
           <div>
             <div className="flex items-center gap-2 text-sm font-bold text-navy-900"><FileSpreadsheet size={16} /> Start from a file</div>
-            <p className="mt-1 text-xs text-slate-500">Drop an Excel or CSV with one row per function and the target headcount. Add rows for destination, origin, model and city if you like.</p>
+            <p className="mt-1 text-xs text-slate-500">Drop an Excel, CSV, PDF, Word file or an employee list. Messy is fine: title rows, merged headers, totals and typos are handled, and you check the result before it is applied.</p>
           </div>
           <button className="flex h-20 items-center justify-center gap-2 rounded-lg border-2 border-dashed border-slate-300 text-sm font-semibold text-slate-600 hover:border-gold-500" onClick={() => fileRef.current?.click()}>
             <Upload size={18} /> {busy ? 'Reading…' : 'Drop file here or click to upload'}
           </button>
-          <input ref={fileRef} type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => { void onFile(e.target.files?.[0]); e.target.value = ''; }} />
+          <input ref={fileRef} type="file" multiple accept=".xlsx,.xlsm,.xlsb,.xls,.ods,.csv,.tsv,.txt,.json,.pdf,.docx,.html,.htm" className="hidden" onChange={(e) => { void onFiles(e.target.files); e.target.value = ''; }} />
           <div className="flex flex-wrap items-center gap-2">
             <select className="flex-1 rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm" value="" onChange={(e) => { const s = SAMPLES.find((x) => x.id === e.target.value); if (s) { setInputs(s.make()); setNotes(['Loaded sample: ' + s.name, s.blurb]); } }}>
               <option value="">Load sample data…</option>
@@ -64,7 +85,7 @@ export const CommandStudio: React.FC<{ inputs: Inputs; setInputs: (i: Inputs) =>
         </div>
         <div className="p-4">
           <div className="flex items-center gap-2 text-sm font-bold text-navy-900"><Sparkles size={16} /> Describe the centre in plain words</div>
-          <p className="mt-1 text-xs text-slate-500">A built-in reader picks out the numbers, places, functions and model. No AI service and no internet needed.</p>
+          <p className="mt-1 text-xs text-slate-500">Type a sentence, or paste a table copied from Excel, Word or an email. A built-in reader picks out the numbers, places, functions and model. No AI service and no internet needed.</p>
           <textarea
             className="mt-2 h-20 w-full resize-none rounded-lg border border-slate-300 p-2 text-sm focus:border-gold-500 focus:outline-none"
             placeholder="Example: Move 400 finance, HR and IT operations FTE from the UK to Pune as a BOT"
@@ -82,5 +103,6 @@ export const CommandStudio: React.FC<{ inputs: Inputs; setInputs: (i: Inputs) =>
         </div>
       </div>
     </div>
+    </>
   );
 };

@@ -11,6 +11,7 @@ export interface FuncDef {
   salUS: number; // base salary onshore (US reference), USD
   shift: number; // share of staff on shifts (drives transport cost)
   tech: number; // technology intensity factor
+  sens: number; // compliance sensitivity of the work: 1 low, 2 medium, 3 high
 }
 
 export interface DestLib {
@@ -124,6 +125,8 @@ export interface Globals {
   levOn: number;
   pillar2: number;
   scale: number;
+  regulated: number; // 1 = regulated industry (banking, insurance, healthcare): raises sensitivity one level
+  screen: number; // 1 = exclude operating models that are not advised for the scope from the recommendation
 }
 
 export interface CityPick {

@@ -48,6 +48,8 @@ export const COUNTRY_NOTES: Record<string, { title: string; points: string[] }> 
 };
 
 export const LIMITS: string[] = [
+  'Labour law, statutory costs and regulation are approximated by a few percentages and per-hire amounts. Legal feasibility, notice and consultation timelines, quotas and data rules are not modelled. See "Labour law and regulation".',
+  'The compliance screen is a rule of thumb about operating models and regulated work. It is not a legal opinion and it does not change any cost.',
   'It is a planning model. It does not replace vendor quotes, a signed lease or a tax opinion.',
   'Salary, rent and benefit levels are indicative market ranges. Replace them with your own data before a decision.',
   'It does not model income tax on employees, withholding tax, GST or VAT, customs, or the tax treatment of each local incentive in detail.',
@@ -82,3 +84,66 @@ export const LINE_GROUPS: { title: string; items: [string, string][] }[] = [
   { title: 'Tax', items: [['tpTax', 'Group tax effect of transfer pricing']] },
 ];
 
+
+// ---------- Labour law, statutory and regulatory: what is approximated and what is not modelled ----------
+export interface StatBlock { title: string; approximated: string[]; notModelled: string[] }
+
+export const STATUTORY_INTRO =
+  'Labour law and regulation change the cost and the timeline of a GCC. This model approximates the cost side with a few percentages and per-hire amounts, and it does not test legal feasibility. It is not legal advice. Confirm each point with employment, tax and regulatory counsel in the country concerned.';
+
+export const STATUTORY: StatBlock[] = [
+  {
+    title: 'India',
+    approximated: [
+      'Employer provident fund, gratuity, medical cover and similar statutory costs sit in one "benefits and statutory" percentage of salary (editable in the destination library).',
+      'Statutory bonus and variable pay are one bonus percentage of salary.',
+      'Notice, recruiting and onboarding are priced per hire. Yearly audit, compliance and transfer pricing documentation are one amount a year.',
+    ],
+    notModelled: [
+      'The four Labour Codes (wages, industrial relations, social security, occupational safety), in force since 21 November 2025 with rules still being notified. The single wage definition (wages at least 50% of pay) can raise provident fund and gratuity bases, and fixed-term staff get gratuity on a shorter service period.',
+      'State Shops and Establishments rules: working hours, overtime, night shifts and transport duties, leave and holidays, which differ by state.',
+      'Retrenchment, notice and closure rules for the centre itself, and contract labour rules for provider staff.',
+      'Professional tax, ESI, labour welfare fund, SEZ or STPI conditions, GST on intra-group services, and withholding tax.',
+      'The Digital Personal Data Protection Act and Rules (phased in through May 2027), including cross-border transfer conditions, and sector rules such as RBI, IRDAI and SEBI outsourcing requirements.',
+    ],
+  },
+  {
+    title: 'UAE',
+    approximated: [
+      'End-of-service gratuity, medical insurance and similar costs sit in one "benefits and statutory" percentage of salary.',
+      'Visa, Emirates ID, medical and onboarding are one amount per hire.',
+      'Free-zone licence, entity and yearly compliance costs are one-off and yearly amounts.',
+    ],
+    notModelled: [
+      'The Federal labour law (Decree-Law 33 of 2021): notice and termination terms, and the way gratuity builds with service (21 days of basic pay a year for the first five years, 30 days after).',
+      'Emiratisation: mainland employers with 50 or more staff must grow skilled Emirati employment by 2% a year, and some smaller employers in listed sectors have quotas. Free zones follow their own rules. No cost for meeting or missing a quota is included.',
+      'Wage Protection System, work permit and visa cycles, Golden Visa routes, and mainland versus free-zone employment rules.',
+      'Corporate tax conditions for Qualifying Free Zone Persons (the free-zone cities assume 0%), economic substance and ultimate beneficial owner filings.',
+      'Data protection (federal law, DIFC and ADGM regimes) and Central Bank, insurance and health sector outsourcing rules.',
+    ],
+  },
+  {
+    title: 'Onshore exit (where the work sits today)',
+    approximated: [
+      'Severance is a number of months of onshore cost for the share of roles displaced, by origin (editable).',
+      'Retention bonuses, knowledge transfer and dual running are priced per role.',
+    ],
+    notModelled: [
+      'Statutory and collective consultation: works councils and collective redundancy rules in Europe, TUPE-style transfer rules in the UK, notice rules such as WARN in the US. These add months, and sometimes make a move unlawful as designed.',
+      'Contractual terms (notice periods, severance schedules, unions) that differ from the origin average.',
+      'Redeployment, early retirement and tax on severance.',
+    ],
+  },
+  {
+    title: 'Data, tax and sector regulation',
+    approximated: [
+      'The compliance screen marks operating models as suitable, use with care or not advised for each function, using rules of thumb about who handles regulated data.',
+      'Transfer pricing is a cost-plus markup on the centre. Its group tax effect is shown as one line.',
+    ],
+    notModelled: [
+      'Cross-border data transfer mechanisms (for example GDPR transfers), data localisation, and regulator notification or approval of outsourcing.',
+      'Permanent establishment risk, withholding tax, GST or VAT, customs, and the exact tax treatment of local incentives.',
+      'Audit, SOX and internal control requirements, export controls, and customer or client contractual restrictions on where work may be done.',
+    ],
+  },
+];

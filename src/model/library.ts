@@ -125,15 +125,15 @@ const mkRamp = (a: number[]): number[] => {
 };
 
 export const defaultFuncs = (): FuncDef[] => [
-  { id: 'cs', name: 'Customer service', transactional: 1, target: 0, ramp: mkRamp([0.3, 0.7, 1]), salIN: 6500, salAE: 15000, salUS: 42000, shift: 1.0, tech: 0.7 },
-  { id: 'fa', name: 'Finance and accounting', transactional: 1, target: 0, ramp: mkRamp([0.25, 0.6, 0.9, 1]), salIN: 13500, salAE: 30000, salUS: 75000, shift: 0.25, tech: 0.8 },
-  { id: 'hr', name: 'HR operations', transactional: 1, target: 0, ramp: mkRamp([0.3, 0.7, 1]), salIN: 12500, salAE: 28000, salUS: 80000, shift: 0.15, tech: 0.7 },
-  { id: 'pr', name: 'Procurement', transactional: 1, target: 0, ramp: mkRamp([0.25, 0.6, 0.9, 1]), salIN: 14500, salAE: 32000, salUS: 90000, shift: 0.15, tech: 0.8 },
-  { id: 'ito', name: 'IT operations and infrastructure', transactional: 1, target: 0, ramp: mkRamp([0.25, 0.6, 0.9, 1]), salIN: 17500, salAE: 34000, salUS: 100000, shift: 0.5, tech: 1.1 },
-  { id: 'app', name: 'Application development', transactional: 0, target: 0, ramp: mkRamp([0.2, 0.5, 0.8, 1]), salIN: 30000, salAE: 50000, salUS: 135000, shift: 0.1, tech: 1.3 },
-  { id: 'eng', name: 'Engineering and R&D', transactional: 0, target: 0, ramp: mkRamp([0.15, 0.4, 0.7, 0.9, 1]), salIN: 38000, salAE: 58000, salUS: 150000, shift: 0.1, tech: 1.5 },
-  { id: 'dat', name: 'Data, analytics and AI', transactional: 0, target: 0, ramp: mkRamp([0.15, 0.4, 0.7, 0.9, 1]), salIN: 42000, salAE: 60000, salUS: 160000, shift: 0.1, tech: 1.6 },
-  { id: 'cyb', name: 'Cybersecurity', transactional: 0, target: 0, ramp: mkRamp([0.2, 0.5, 0.8, 1]), salIN: 36000, salAE: 62000, salUS: 150000, shift: 0.3, tech: 1.4 },
+  { id: 'cs', name: 'Customer service', transactional: 1, target: 0, ramp: mkRamp([0.3, 0.7, 1]), salIN: 6500, salAE: 15000, salUS: 42000, shift: 1.0, tech: 0.7, sens: 2 },
+  { id: 'fa', name: 'Finance and accounting', transactional: 1, target: 0, ramp: mkRamp([0.25, 0.6, 0.9, 1]), salIN: 13500, salAE: 30000, salUS: 75000, shift: 0.25, tech: 0.8, sens: 3 },
+  { id: 'hr', name: 'HR operations', transactional: 1, target: 0, ramp: mkRamp([0.3, 0.7, 1]), salIN: 12500, salAE: 28000, salUS: 80000, shift: 0.15, tech: 0.7, sens: 2 },
+  { id: 'pr', name: 'Procurement', transactional: 1, target: 0, ramp: mkRamp([0.25, 0.6, 0.9, 1]), salIN: 14500, salAE: 32000, salUS: 90000, shift: 0.15, tech: 0.8, sens: 1 },
+  { id: 'ito', name: 'IT operations and infrastructure', transactional: 1, target: 0, ramp: mkRamp([0.25, 0.6, 0.9, 1]), salIN: 17500, salAE: 34000, salUS: 100000, shift: 0.5, tech: 1.1, sens: 2 },
+  { id: 'app', name: 'Application development', transactional: 0, target: 0, ramp: mkRamp([0.2, 0.5, 0.8, 1]), salIN: 30000, salAE: 50000, salUS: 135000, shift: 0.1, tech: 1.3, sens: 1 },
+  { id: 'eng', name: 'Engineering and R&D', transactional: 0, target: 0, ramp: mkRamp([0.15, 0.4, 0.7, 0.9, 1]), salIN: 38000, salAE: 58000, salUS: 150000, shift: 0.1, tech: 1.5, sens: 1 },
+  { id: 'dat', name: 'Data, analytics and AI', transactional: 0, target: 0, ramp: mkRamp([0.15, 0.4, 0.7, 0.9, 1]), salIN: 42000, salAE: 60000, salUS: 160000, shift: 0.1, tech: 1.6, sens: 3 },
+  { id: 'cyb', name: 'Cybersecurity', transactional: 0, target: 0, ramp: mkRamp([0.2, 0.5, 0.8, 1]), salIN: 36000, salAE: 62000, salUS: 150000, shift: 0.3, tech: 1.4, sens: 3 },
 ];
 
 export const defaultDests = (): DestLib[] => [
@@ -217,7 +217,7 @@ export const LEVER_LABELS: { k: keyof Omit<Levers, 'tier2Idx'>; label: string; n
 
 export const defaultGlobals = (): Globals => ({
   discount: 0.10, contingency: 0.10, pmo: 0.06, displaced: 0.70, retention: 0.10, kt: 3000, recovUplift: 0.10,
-  techInfl: 0.025, rampLoss: 0.12, seatRatio: 0.75, levOn: 1, pillar2: 0, scale: 1,
+  techInfl: 0.025, rampLoss: 0.12, seatRatio: 0.75, levOn: 1, pillar2: 0, scale: 1, regulated: 0, screen: 1,
 });
 
 export function defaultInputs(): Inputs {

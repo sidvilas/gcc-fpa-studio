@@ -1,6 +1,7 @@
 import PptxGenJS from 'pptxgenjs';
 import { BUCKETS, attrVsDelay, compareAll, compareCities, insights, leverBars, payTxt, run, scenarioTable, tornado, usdM, wageVsScale } from '../model/engine';
-import { COUNTRY_NOTES, FUNCTION_INFO, KPI_GOVERNANCE, LIMITS, LINE_GROUPS, MODEL_INFO } from '../model/content';
+import { COUNTRY_NOTES, FUNCTION_INFO, KPI_GOVERNANCE, LIMITS, LINE_GROUPS, MODEL_INFO, STATUTORY, STATUTORY_INTRO } from '../model/content';
+import { SENS_LABEL, STATUS_LABEL, checkAll, effSens } from '../model/compliance';
 import type { Inputs } from '../model/types';
 import { safeName, saveBlob } from '../utils/download';
 
@@ -299,6 +300,29 @@ export async function buildDeck(inp: Inputs): Promise<PptxGenJS> {
     const half = Math.ceil(LIMITS.length / 2);
     bullets(s, LIMITS.slice(0, half), 0.6, 1.5, 6, 5.2, 11.5);
     bullets(s, LIMITS.slice(half), 6.8, 1.5, 6, 5.2, 11.5);
+  }
+
+  // compliance screen
+  {
+    const s = frame('Compliance screen: which operating models fit this scope', 'Compliance');
+    const chk = checkAll(inp);
+    const sym = { ok: 'OK', caution: 'Care', no: 'No' } as const;
+    const rows = inp.funcs.map((f, i) => ({ f, i })).filter((x) => x.f.target > 0).map(({ f, i }) => [f.name, SENS_LABEL[effSens(inp, i)], ...chk.map((c) => sym[c.items.find((x) => x.id === f.id)?.fit ?? 'ok'])]);
+    rows.push(['Overall', '', ...chk.map((c) => STATUS_LABEL[c.status])]);
+    tbl(s, ['Function', 'Sensitivity', ...inp.models.map((m) => m.name.split(' (')[0])], rows, 0.6, 1.5, 12.1, undefined, 10, 0.32);
+    note(s, `OK suitable, Care use with safeguards, No not advised. ${inp.g.regulated ? 'Regulated industry: every function raised one level. ' : ''}Rule of thumb, not a legal opinion. No cost is changed by this screen.`);
+  }
+
+  // labour law and regulation
+  {
+    const s = frame('Labour law and regulation: not taken into account in this model', 'Scope limits');
+    s.addText(STATUTORY_INTRO, { x: 0.6, y: 1.4, w: 12.1, h: 0.7, fontFace: FONT, fontSize: 11, italic: true, color: SLATE, valign: 'top' });
+    STATUTORY.forEach((b, k) => {
+      const x = 0.6 + (k % 2) * 6.1, y = 2.2 + Math.floor(k / 2) * 2.3;
+      s.addText(b.title, { x, y, w: 5.9, h: 0.3, fontFace: FONT, fontSize: 13, bold: true, color: NAVY });
+      bullets(s, b.notModelled.slice(0, 3).map((t) => t.length > 150 ? t.slice(0, t.lastIndexOf(' ', 147)) + '...' : t), x, y + 0.3, 5.9, 1.9, 9.5);
+    });
+    note(s, 'Full list in the Excel file (Notes and sources) and under Method in the app.');
   }
 
   // 21 recommendation

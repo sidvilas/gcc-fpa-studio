@@ -5,6 +5,7 @@ import { COUNTRY_NOTES, FUNCTION_INFO, KPI_GOVERNANCE, LIMITS, LINE_GROUPS, MODE
 import type { Inputs } from '../model/types';
 import { Card, Heat, Kpi, Seg, Table, Tabs, payback, pct, num, useMoney } from './ui';
 import { ScheduleGrid } from './ScheduleGrid';
+import { ComplianceBanner, CompliancePanel, HealthPanel, StatusChip, StatutoryPanel } from './Checks';
 
 const NAVY = '#0b1f3a', GOLD = '#c9a227', BLUE = '#4f7cac', SLATE = '#94a3b8', GREEN = '#059669', RED = '#dc2626';
 const tickM = (v: number): string => (Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(0) + 'M' : Math.abs(v) >= 1e3 ? (v / 1e3).toFixed(0) + 'K' : String(v));
@@ -37,7 +38,9 @@ export const Dashboard: React.FC<Props> = ({ inputs, res, cmp, setInputs }) => {
 
   return (
     <div className="space-y-4">
+      <ComplianceBanner inputs={inputs} cmp={cmp} setInputs={setInputs} />
       <Tabs tabs={TABS} value={tab} onChange={setTab} />
+      {tab === 'overview' && <HealthPanel inputs={inputs} res={res} />}
       {tab === 'overview' && <Overview {...{ inputs, res, ins }} />}
       {tab === 'anatomy' && <Anatomy res={res} />}
       {tab === 'functions' && <Functions inputs={inputs} res={res} />}
@@ -47,7 +50,7 @@ export const Dashboard: React.FC<Props> = ({ inputs, res, cmp, setInputs }) => {
       {tab === 'levers' && <Levers inputs={inputs} res={res} />}
       {tab === 'risk' && <Risk inputs={inputs} />}
       {tab === 'schedule' && <ScheduleGrid res={res} />}
-      {tab === 'method' && <Method />}
+      {tab === 'method' && <Method inputs={inputs} />}
       <p className="text-xs text-slate-400">All figures in {M(1000000, 0).replace(/[0-9.,MK]/g, '').trim() || 'USD'} per the currency selector, years 0 to {years.length - 1}. Indicative planning model. See Method and limits.</p>
     </div>
   );
@@ -217,6 +220,7 @@ const Models: React.FC<{ inputs: Inputs; cmp: Metrics[]; setInputs: (i: Inputs) 
   const wl: Record<string, string> = { cost: 'Cost (NPV)', speed: 'Speed', control: 'Control', risk: 'Low risk' };
   return (
     <div className="space-y-4">
+      <CompliancePanel inputs={inputs} setInputs={setInputs} />
       <Card title="Five-year NPV by operating model" sub="Same scope, scenario and onshore baseline. India and UAE side by side.">
         <ResponsiveContainer width="100%" height={280}>
           <BarChart data={data}><CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" /><XAxis dataKey="name" fontSize={10} interval={0} angle={-12} height={50} /><YAxis tickFormatter={tickM} fontSize={11} /><Tooltip formatter={(v: number) => M(v)} /><Legend />
@@ -234,8 +238,8 @@ const Models: React.FC<{ inputs: Inputs; cmp: Metrics[]; setInputs: (i: Inputs) 
         {[1, 2].map((d) => (
           <div key={d} className="mb-4">
             <div className="mb-1 text-sm font-bold text-navy-900">{inputs.dests[d - 1].name}</div>
-            <Table head={['Operating model', 'NPV Y0-Y5', 'NPV Y0-Y10', 'Payback', 'Peak investment', 'Control', 'Speed', 'Low risk', 'Score']}
-              rows={cmp.filter((c) => c.dest === d).sort((a, b) => b.score - a.score).map((c) => { const m = inputs.models[c.model - 1]; return [c.name, M(c.npv5), M(c.npv10), payback(c.payback), M(c.peakInv), m.control, m.speed, m.risk, <b key="s">{c.score.toFixed(2)}</b>]; })} />
+            <Table head={['Operating model', 'Compliance', 'NPV Y0-Y5', 'NPV Y0-Y10', 'Payback', 'Peak investment', 'Control', 'Speed', 'Low risk', 'Score']}
+              rows={cmp.filter((c) => c.dest === d).sort((a, b) => Number(a.blocked) - Number(b.blocked) || b.score - a.score).map((c) => { const m = inputs.models[c.model - 1]; return [c.name, <StatusChip key="c" status={c.status} />, M(c.npv5), M(c.npv10), payback(c.payback), M(c.peakInv), m.control, m.speed, m.risk, <b key="s">{c.score.toFixed(2)}</b>]; })} />
           </div>
         ))}
       </Card>
@@ -361,7 +365,7 @@ const Risk: React.FC<{ inputs: Inputs }> = ({ inputs }) => {
   );
 };
 
-const Method: React.FC = () => (
+const Method: React.FC<{ inputs: Inputs }> = ({ inputs }) => (
   <div className="grid gap-4 lg:grid-cols-2">
     <Card title="How the model works">
       <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-700">
@@ -376,6 +380,11 @@ const Method: React.FC = () => (
     <Card title="What this model does not do" sub="Read before using the numbers in a decision">
       <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">{LIMITS.map((l, i) => <li key={i}>{l}</li>)}</ul>
     </Card>
+    <div className="lg:col-span-2">
+      <Card title="Labour law and regulation" sub="What the model approximates and what it does not take into account">
+        <StatutoryPanel inputs={inputs} />
+      </Card>
+    </div>
     <Card title="Track after launch" sub="Measures a GCC finance team reviews every quarter">
       <ul className="list-disc space-y-1 pl-5 text-sm text-slate-700">{KPI_GOVERNANCE.map((k, i) => <li key={i}><b>{k.k}.</b> {k.why}</li>)}</ul>
     </Card>

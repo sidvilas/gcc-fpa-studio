@@ -1,6 +1,7 @@
 import React, { createContext, useContext } from 'react';
 
-export const RATES: Record<string, number> = { USD: 1, INR: 88, AED: 3.6725, GBP: 0.76, EUR: 0.88 };
+export { RATES } from '../model/rates';
+import { RATES } from '../model/rates';
 export const SYMBOL: Record<string, string> = { USD: '$', INR: '₹', AED: 'AED ', GBP: '£', EUR: '€' };
 export const CcyCtx = createContext<string>('USD');
 export const useCcy = (): string => useContext(CcyCtx);

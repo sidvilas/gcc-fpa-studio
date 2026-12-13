@@ -29,6 +29,7 @@ export const SAMPLES: Sample[] = [
       i.origin = 3; i.dest = 2; i.model = 1;
       i.picks[1] = { c1: 3, c2: 0, share: 0 };
       set(i, { app: 120, eng: 60, dat: 60, cyb: 40, ito: 40, fa: 30 });
+      i.g.regulated = 1;
       return i;
     },
   },
@@ -66,6 +67,19 @@ export const SAMPLES: Sample[] = [
       i.origin = 5; i.dest = 2; i.model = 3;
       i.picks[1] = { c1: 2, c2: 0, share: 0 };
       set(i, { fa: 80, ito: 60, app: 60 });
+      return i;
+    },
+  },
+  {
+    id: 'insurer-fa', name: 'UK insurer: finance operations in India (regulated)',
+    blurb: '300 FTE of finance, HR and IT operations plus data and cyber. Regulated industry. Shows the compliance screen leaving out managed service, BOT and virtual GCC.',
+    make: () => {
+      const i = defaultInputs();
+      i.name = 'UK insurer finance operations in India';
+      i.origin = 2; i.dest = 1; i.model = 5;
+      i.picks[0] = { c1: 2, c2: 0, share: 0 };
+      i.g.regulated = 1;
+      set(i, { fa: 170, hr: 30, ito: 60, dat: 25, cyb: 15 });
       return i;
     },
   },

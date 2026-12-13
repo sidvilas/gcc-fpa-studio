@@ -3,6 +3,7 @@ import { X } from 'lucide-react';
 import { CITY_COLS, DEST_COLS, FUNC_COLS, GLOBAL_SPECS, LEVER_LABELS, MODEL_COLS, ORIGIN_COLS, SCEN_COLS, defaultInputs, type ColSpec } from '../model/library';
 import type { Inputs } from '../model/types';
 import { NumField } from './NumField';
+import { SENS_HELP, SENS_LABEL } from '../model/compliance';
 
 interface Props { inputs: Inputs; setInputs: (i: Inputs) => void; open: boolean; onClose: () => void }
 
@@ -88,6 +89,17 @@ export const AssumptionDrawer: React.FC<Props> = ({ inputs, setInputs, open, onC
               </table>
             </div>
             <p className="mt-2 text-xs text-slate-500">Ramp is the share of the target reached by the end of each year. Later years carry forward.</p>
+          </Section>
+          <Section title="Compliance sensitivity" hint="which operating models are acceptable for each function">
+            <label className="mb-2 flex items-center gap-2 text-xs text-slate-700"><input type="checkbox" checked={!!inputs.g.regulated} onChange={(e) => upd((c) => { c.g.regulated = e.target.checked ? 1 : 0; })} /> Regulated industry (banking, insurance, healthcare): raises every function one level</label>
+            <label className="mb-2 flex items-center gap-2 text-xs text-slate-700"><input type="checkbox" checked={!!inputs.g.screen} onChange={(e) => upd((c) => { c.g.screen = e.target.checked ? 1 : 0; })} /> Leave models that are not advised out of the recommendation</label>
+            <div className="grid gap-1 md:grid-cols-2">
+              {inputs.funcs.map((f, i) => (
+                <label key={f.id} className="flex items-center justify-between gap-2 rounded border border-slate-100 px-2 py-1 text-xs"><span className="font-medium text-slate-800">{f.name}</span>
+                  <select className="rounded border border-slate-300 bg-white px-1 py-0.5" value={f.sens} title={SENS_HELP[f.sens]} onChange={(e) => upd((c) => { c.funcs[i].sens = Number(e.target.value); })}>{[1, 2, 3].map((s) => <option key={s} value={s}>{SENS_LABEL[s]}</option>)}</select></label>
+              ))}
+            </div>
+            <p className="mt-2 text-xs text-slate-500">See the Operating models tab for the full matrix and the reasons.</p>
           </Section>
           <Section title="Selections" hint="where the work sits today, model, scenario">
             <div className="grid gap-3 text-sm md:grid-cols-2">

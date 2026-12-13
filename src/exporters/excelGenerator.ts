@@ -2,7 +2,8 @@ import ExcelJS from 'exceljs';
 import { BUCKETS, attrVsDelay, compareAll, compareCities, insights, run, scenarioTable, tornado, wageVsScale } from '../model/engine';
 import type { Cell } from '../model/grid';
 import { splitA } from '../model/grid';
-import { COUNTRY_NOTES, KPI_GOVERNANCE, LIMITS } from '../model/content';
+import { COUNTRY_NOTES, KPI_GOVERNANCE, LIMITS, STATUTORY, STATUTORY_INTRO } from '../model/content';
+import { SENS_LABEL, STATUS_LABEL, checkAll, effSens } from '../model/compliance';
 import type { Inputs } from '../model/types';
 import { safeName, saveBlob } from '../utils/download';
 
@@ -177,6 +178,22 @@ export async function buildWorkbook(inputs: Inputs, cache = true): Promise<Excel
   se.getCell(r, 1).value = 'Tornado: change in NPV Y0-Y5 when each driver moves'; se.getCell(r, 1).font = { name: FONT, bold: true, size: 11, color: { argb: NAVY } }; r++;
   table(se, r, ['Driver', 'Down case', 'Change in NPV', 'Up case', 'Change in NPV'], tornado(inputs).map((t) => [t.label, t.lowTag, t.low, t.highTag, t.high]), [undefined, undefined, 'usd', undefined, 'usd']);
 
+  // ---- Compliance screen ----
+  const cs = wb.addWorksheet('Compliance screen', { views: [{ showGridLines: false }] });
+  cs.getColumn(1).width = 30; for (let c = 2; c <= 12; c++) cs.getColumn(c).width = 16;
+  cs.getCell(1, 1).value = 'Compliance screen: operating model suitability by function (rule of thumb, not legal advice)';
+  cs.getCell(1, 1).font = { name: FONT, size: 14, bold: true, color: { argb: NAVY } };
+  cs.getCell(2, 1).value = `Regulated industry: ${inputs.g.regulated ? 'yes (every function raised one level)' : 'no'}. Models not advised are ${inputs.g.screen ? 'left out of' : 'still included in'} the recommendation. Costs are not changed by this screen.`;
+  cs.getCell(2, 1).font = { name: FONT, size: 10, italic: true };
+  const chk = checkAll(inputs);
+  const fitTxt = { ok: 'Suitable', caution: 'Use with care', no: 'Not advised' } as const;
+  const csRows = inputs.funcs.map((f, i) => ({ f, i })).filter((x) => x.f.target > 0).map(({ f, i }) => [f.name, Math.round(f.target * inputs.g.scale), SENS_LABEL[effSens(inputs, i)], ...chk.map((c) => fitTxt[c.items.find((x) => x.id === f.id)?.fit ?? 'ok'])]);
+  let cr = table(cs, 4, ['Function', 'FTE', 'Sensitivity', ...inputs.models.map((m) => m.name.split(' (')[0])], csRows, [undefined, 'int', undefined, ...chk.map(() => undefined)]);
+  cs.getCell(cr, 1).value = 'Overall for this scope'; cs.getCell(cr, 1).font = { name: FONT, bold: true };
+  chk.forEach((c, k) => { cs.getCell(cr, 4 + k).value = STATUS_LABEL[c.status]; cs.getCell(cr, 4 + k).font = { name: FONT, bold: true }; });
+  cr += 2;
+  chk.forEach((c) => { cs.getCell(cr, 1).value = `${c.name}: ${c.summary}`; cs.getCell(cr, 1).font = { name: FONT, size: 10 }; cr++; });
+
   // ---- Notes ----
   const nt = wb.addWorksheet('Notes and sources', { views: [{ showGridLines: false }] });
   nt.getColumn(1).width = 120;
@@ -185,6 +202,8 @@ export async function buildWorkbook(inputs: Inputs, cache = true): Promise<Excel
     ['h', 'Reading of this case'], ['p', ins.headline], ...ins.bullets.map((b): [string, string] => ['p', '• ' + b]), ['p', 'Recommendation: ' + ins.recommendation], ['p', ''],
     ['h', 'India notes'], ...COUNTRY_NOTES.IN.points.map((p): [string, string] => ['p', '• ' + p]), ['p', ''],
     ['h', 'UAE notes'], ...COUNTRY_NOTES.AE.points.map((p): [string, string] => ['p', '• ' + p]), ['p', ''],
+    ['h', 'Labour law, statutory and regulatory: what is approximated and what is not modelled'], ['p', STATUTORY_INTRO],
+    ...STATUTORY.flatMap((b): [string, string][] => [['h', b.title], ...b.approximated.map((x): [string, string] => ['p', '• Approximated: ' + x]), ...b.notModelled.map((x): [string, string] => ['p', '• Not modelled: ' + x])]), ['p', ''],
     ['h', 'What to track after launch'], ...KPI_GOVERNANCE.map((k): [string, string] => ['p', `• ${k.k}: ${k.why}`]), ['p', ''],
     ['h', 'Sources for default assumptions'],
     ['p', '• Defaults are indicative ranges drawn from public GCC and shared-services market commentary (build timelines, talent share of cost, Tier-2 savings), India and UAE tax authority guidance and published salary surveys.'],
@@ -199,7 +218,7 @@ export async function buildWorkbook(inputs: Inputs, cache = true): Promise<Excel
 
   // tab colours and order
   ['Summary', 'Inputs'].forEach((n) => { wb.getWorksheet(n)!.properties.tabColor = { argb: GOLD }; });
-  wb.worksheets.sort((a, b) => ['Read me', 'Summary', 'Inputs', 'Drivers', 'Model', 'Compare', 'Sensitivity', 'Notes and sources'].indexOf(a.name) - ['Read me', 'Summary', 'Inputs', 'Drivers', 'Model', 'Compare', 'Sensitivity', 'Notes and sources'].indexOf(b.name));
+  wb.worksheets.sort((a, b) => ['Read me', 'Summary', 'Inputs', 'Drivers', 'Model', 'Compare', 'Compliance screen', 'Sensitivity', 'Notes and sources'].indexOf(a.name) - ['Read me', 'Summary', 'Inputs', 'Drivers', 'Model', 'Compare', 'Compliance screen', 'Sensitivity', 'Notes and sources'].indexOf(b.name));
   return wb;
 }
 

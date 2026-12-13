@@ -1,5 +1,6 @@
 import { Evaluator } from './grid';
 import { buildBook, YC, type Built } from './spec';
+import { checkAll, isBlocked } from './compliance';
 import type { Inputs } from './types';
 
 export const BUCKETS = [
@@ -64,6 +65,8 @@ export interface Metrics {
   y5cpf: number;
   fte5: number;
   score: number;
+  status: 'ok' | 'caution' | 'excluded'; // compliance screen for the scope
+  blocked: boolean; // held back from the recommendation
 }
 
 export function metricsOf(r: RunResult, dest: number, model: number): Metrics {
@@ -72,7 +75,7 @@ export function metricsOf(r: RunResult, dest: number, model: number): Metrics {
     dest, model, name: r.inputs.models[model - 1].name,
     npv5: n(r.sc.npv5), npv10: n(r.sc.npv10), payback: n(r.sc.payback), irr,
     net5: n(r.sc.net5), total5: n(r.sc.total5), base5: n(r.sc.base5), y5pct: n(r.sc.y5pct), y5net: n(r.sc.y5net),
-    peakInv: n(r.sc.peakInv), y5cpf: n(r.sc.y5cpf), fte5: n(r.sc.fte5), score: 0,
+    peakInv: n(r.sc.peakInv), y5cpf: n(r.sc.y5cpf), fte5: n(r.sc.fte5), score: 0, status: 'ok', blocked: false,
   };
 }
 
@@ -88,6 +91,8 @@ export function compareAll(inp: Inputs): Metrics[] {
   for (let d = 1; d <= 2; d++) for (let m = 1; m <= inp.models.length; m++) out.push(metricsOf(run(withSel(inp, d, m)), d, m));
   const w = inp.weights;
   const tot = w.cost + w.speed + w.control + w.risk || 1;
+  const checks = checkAll(inp);
+  out.forEach((x) => { const c = checks[x.model - 1]; x.status = c.status; x.blocked = isBlocked(inp, c); });
   [1, 2].forEach((d) => {
     const set = out.filter((x) => x.dest === d);
     const lo = Math.min(...set.map((x) => x.npv5)), hi = Math.max(...set.map((x) => x.npv5));
@@ -205,8 +210,10 @@ export function insights(inp: Inputs, r: RunResult, cmp: Metrics[]): Insights {
   const total = r.anatomy5.reduce((a, b) => a + (b.k === 'bTax' ? 0 : b.v), 0) || 1;
   const top = [...r.anatomy5].sort((a, b) => b.v - a.v)[0];
   const inDest = cmp.filter((x) => x.dest === inp.dest);
-  const bestIn = [...inDest].sort((a, b) => b.score - a.score)[0];
-  const bestNpvIn = [...inDest].sort((a, b) => b.npv5 - a.npv5)[0];
+  const allowed = inDest.filter((x) => !x.blocked);
+  const bestIn = [...(allowed.length ? allowed : inDest)].sort((a, b) => b.score - a.score)[0];
+  const bestRaw = [...inDest].sort((a, b) => b.score - a.score)[0];
+  const bestNpvIn = [...(allowed.length ? allowed : inDest)].sort((a, b) => b.npv5 - a.npv5)[0];
   const other = cmp.filter((x) => x.dest !== inp.dest && x.model === inp.model)[0];
   const thisM = cmp.find((x) => x.dest === inp.dest && x.model === inp.model)!;
   const bullets: string[] = [];
@@ -228,6 +235,6 @@ export function insights(inp: Inputs, r: RunResult, cmp: Metrics[]): Insights {
   return {
     headline: `${mName} in ${dName}: ${usdM(n(r.sc.net5))} net saving over five years, payback ${payTxt(n(r.sc.payback))}`,
     bullets,
-    recommendation: `In ${dName}, ${bestIn.name} ranks first on the weighted score (cost ${pc(inp.weights.cost)}, speed ${pc(inp.weights.speed)}, control ${pc(inp.weights.control)}, low risk ${pc(inp.weights.risk)}) at ${bestIn.score.toFixed(2)} out of 5. The highest five-year NPV in ${dName} is ${bestNpvIn.name} at ${usdM(bestNpvIn.npv5)}. The gap between operating models is small next to the gap from scope, location and onshore exit costs, so confirm those first.`,
+    recommendation: `In ${dName}, ${bestIn.name} ranks first among the models that pass the compliance screen, on the weighted score (cost ${pc(inp.weights.cost)}, speed ${pc(inp.weights.speed)}, control ${pc(inp.weights.control)}, low risk ${pc(inp.weights.risk)}) at ${bestIn.score.toFixed(2)} out of 5. ${bestRaw.model !== bestIn.model ? `${bestRaw.name} scores higher on paper but is not advised for this scope, so it is left out. ` : ''}The highest five-year NPV among the allowed models in ${dName} is ${bestNpvIn.name} at ${usdM(bestNpvIn.npv5)}. The gap between operating models is small next to the gap from scope, location and onshore exit costs, so confirm those first.`,
   };
 }

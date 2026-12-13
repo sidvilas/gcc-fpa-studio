@@ -32,3 +32,9 @@ See `HOW_TO_PUBLISH.md`.
 ## Limits
 
 Defaults are indicative market ranges. Replace them with your own quotes and data. It does not replace a tax opinion or a vendor quote. The full list is in the app (Method and limits) and in the deck.
+
+## Inputs it reads
+Excel (.xlsx .xlsm .xlsb .xls .ods), CSV/TSV, PDF with selectable-text tables, Word tables, JSON, HTML and pasted text. Title rows, merged headers, totals, hidden sheets, typos, decimal commas and employee rosters are handled, and every import is shown for review before it is applied. Scanned PDFs need OCR first.
+
+## Compliance screen and limits
+A rule-based screen marks each operating model suitable, use with care or not advised per function. It is not legal advice. Labour law, statutory costs and sector regulation are approximated by a few percentages; the app lists what is not modelled (Method tab, footer, Excel notes, deck).

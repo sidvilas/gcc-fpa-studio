@@ -13,15 +13,15 @@ const FN_RULES: { id: string; re: RegExp }[] = [
   { id: 'eng', re: /engineering|\br&d\b|product dev|platform|embedded|design/ },
 ];
 
-const IN_CITY: [RegExp, number][] = [
+export const IN_CITY: [RegExp, number][] = [
   [/bengaluru|bangalore/, 1], [/hyderabad/, 2], [/pune/, 3], [/chennai/, 4], [/gurugram|gurgaon|noida|delhi|\bncr\b/, 5],
   [/mumbai|navi mumbai/, 6], [/tier.?2|coimbatore|kochi|ahmedabad|indore|jaipur|nagpur/, 7],
 ];
-const AE_CITY: [RegExp, number][] = [
+export const AE_CITY: [RegExp, number][] = [
   [/difc/, 3], [/free zone|internet city|dmcc|\bdso\b|silicon oasis|media city/, 2], [/adgm|masdar/, 4],
   [/abu dhabi/, 4], [/sharjah/, 6], [/ras al khaimah|\brak\b/, 7], [/dubai/, 1],
 ];
-const MODELS: [RegExp, number][] = [
+export const MODELS: [RegExp, number][] = [
   [/captive|build.own.operate|\bboo\b/, 1], [/\bbot\b|build.operate.transfer/, 2], [/assisted|\babo\b/, 3],
   [/joint venture|\bjv\b/, 4], [/managed service|outsourc|\bvendor\b|\bbpo\b|\bmsp\b/, 5], [/hybrid/, 6],
   [/virtual|gcc.as.a.service|gccaas/, 7],
@@ -127,6 +127,45 @@ export function parsePrompt(text: string, base: Inputs): NlpResult {
   const disp = /(\d+(?:\.\d+)?)\s*%\s*(?:of )?(?:roles )?(?:displaced|laid off|redundan)/.exec(t);
   if (disp) { inp.g.displaced = parseFloat(disp[1]) / 100; notes.push(`${disp[1]}% of roles displaced onshore`); }
 
+  if (/\b(?:bank|banks|banking|insurer|insurance|reinsur\w*|regulated|fintech|healthcare|hospital|pharma\w*)\b/.test(t) && !/\bnot regulated\b|\bnon.?regulated\b/.test(t)) { inp.g.regulated = 1; notes.push('Regulated industry: sensitivity of every function raised one level'); }
   if (!notes.length) notes.push('No known words found. Try: "Move 300 finance and IT operations FTE from the UK to Pune as a BOT".');
   return { inputs: inp, notes };
 }
+
+
+// ---------- small matchers reused by the file reader ----------
+export const ORIGIN_RULES: [RegExp, number][] = [
+  [/\bindia\b/, 5], [/gulf|saudi|ksa|middle east|qatar|kuwait|bahrain|oman|\buae\b|dubai/, 4],
+  [/europe|german|france|french|netherlands|dutch|ireland|spain|spanish|italy|italian|swiss|nordic|sweden|swedish|belgium|poland|portugal|austria|denmark|norway/, 3],
+  [/\buk\b|united kingdom|britain|british|london|england|scotland/, 2], [/\bus\b|\busa\b|united states|america|u\.s\.|canada|north america|new york|california|texas/, 1],
+];
+export const matchDest = (t: string): number => {
+  const s = t.toLowerCase();
+  const ae = /\buae\b|emirates|dubai|abu dhabi|sharjah|difc|adgm|\brak\b|ras al khaimah/.test(s);
+  const inn = /\bindia\b|bengaluru|bangalore|hyderabad|pune|chennai|gurugram|gurgaon|noida|mumbai|delhi|tier.?2/.test(s);
+  return ae && !inn ? 2 : inn && !ae ? 1 : 0;
+};
+export const matchCity = (t: string): { dest: number; idx: number } | null => {
+  const s = t.toLowerCase();
+  for (const [re, idx] of IN_CITY) if (re.test(s)) return { dest: 1, idx };
+  for (const [re, idx] of AE_CITY) if (re.test(s)) return { dest: 2, idx };
+  return null;
+};
+export const matchOrigin = (t: string): number => { const s = t.toLowerCase(); for (const [re, idx] of ORIGIN_RULES) if (re.test(s)) return idx; return 0; };
+export const matchModel = (t: string): number => { const s = t.toLowerCase(); for (const [re, idx] of MODELS) if (re.test(s)) return idx; return 0; };
+export const matchScenario = (t: string): number => {
+  const s = t.toLowerCase();
+  if (/\bbear\b|downside|conservative|pessimistic|worst/.test(s)) return 1;
+  if (/\bbull\b|upside|optimistic|best/.test(s)) return 3;
+  if (/\bbase\b|central|expected|most likely/.test(s)) return 2;
+  return 0;
+};
+/** 1 = regulated industry, 0 = not, -1 = cannot tell */
+export const matchRegulated = (t: string): number => {
+  const s = t.toLowerCase();
+  if (/\b(?:bank|banking|insurance|insurer|reinsur\w*|financial services|capital markets|asset management|wealth|fintech|payments?|broker\w*|healthcare|health care|hospital|pharma\w*|life sciences|medical|biotech|regulated)\b/.test(s)) return /\bnot regulated\b|\bnon.?regulated\b/.test(s) ? 0 : 1;
+  if (/^(?:y|yes|true|1)$/.test(s.trim())) return 1;
+  if (/^(?:n|no|false|0|none|not regulated|non.?regulated)$/.test(s.trim())) return 0;
+  if (/retail|consumer|manufactur|software|saas|technology|logistics|media|fmcg|cpg|automotive|energy|telecom|travel|hospitality/.test(s)) return 0;
+  return -1;
+};
