@@ -2,6 +2,7 @@ import React, { useDeferredValue, useMemo, useState } from 'react';
 import { Building2, Settings2 } from 'lucide-react';
 import { AssumptionDrawer } from './components/AssumptionDrawer';
 import { CommandStudio } from './components/CommandStudio';
+import { Assessment } from './components/Assessment';
 import { Dashboard } from './components/Dashboard';
 import { ErrorBoundary, StatutoryPanel } from './components/Checks';
 import { ExportBar } from './components/ExportBar';
@@ -14,6 +15,7 @@ function Studio(): JSX.Element {
   const [inputs, setInputs] = useState<Inputs>(() => defaultInputs());
   const [open, setOpen] = useState(false);
   const [ccy, setCcy] = useState('USD');
+  const [view, setView] = useState<'cost' | 'assess'>('cost');
   const d = useDeferredValue(inputs);
   const res = useMemo(() => run(d), [d]);
   const cmp = useMemo(() => compareAll(d), [d]);
@@ -64,8 +66,10 @@ function Studio(): JSX.Element {
             <button className="btn-primary ml-auto !py-1.5" onClick={() => setOpen(true)}><Settings2 size={16} /> Assumptions</button>
           </div>
 
+          <div className="print:hidden"><Seg options={[{ id: 'cost', label: 'Cost model and business case' }, { id: 'assess', label: 'Setup assessment: should we, where, how' }]} value={view} onChange={setView as never} /></div>
+
           <div className={stale ? 'opacity-60 transition' : 'transition'}>
-            <Dashboard inputs={d} res={res} cmp={cmp} setInputs={setInputs} />
+            {view === 'cost' ? <Dashboard inputs={d} res={res} cmp={cmp} setInputs={setInputs} /> : <Assessment inputs={d} />}
           </div>
         </main>
 

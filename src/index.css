@@ -22,3 +22,9 @@ body { @apply bg-slate-50 text-slate-800 antialiased; font-family: Inter, system
 .scroll-thin::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
 
 select{max-width:100%;min-width:0}
+
+@media print {
+  header, .print\:hidden { display: none !important; }
+  .card, section { break-inside: avoid; }
+  body { background: #fff; }
+}

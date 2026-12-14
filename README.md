@@ -14,6 +14,10 @@ Runs fully in the browser. No server, no AI service, no data leaves the page.
 - Exports an Excel model (live formulas, matches the app) and a 22-slide executive deck built from the results, including a "what this model does not do" slide.
 - Reads a plain-English description or an uploaded Excel/CSV to set up the case.
 
+## Setup assessment
+
+A second view answers the questions a client asks before any costing: should we do this at all, in what legal form, where, with which people, in what order. It runs fixed rules on your inputs plus public research (Nasscom-Zinnov, Grant Thornton, KPMG, Deloitte, EY, JLL, Knight Frank, law-firm notes), every fact tagged to a source with its reliability. It covers a go or no-go verdict with tests, entity options and transfer pricing safe harbour, a city scorecard with your weights, a hiring plan with a pace test, leadership hiring, operating model choice, a transition roadmap and risks. It is rule-based and indicative, not legal or tax advice.
+
 ## How the numbers work
 
 The model is written once as spreadsheet formulas. A small evaluator runs them in the browser and the Excel export writes the same formulas, so app and workbook agree. `npm test` runs a self-check.
